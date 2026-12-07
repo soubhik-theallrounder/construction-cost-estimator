@@ -1,0 +1,18 @@
+const assert = require("assert");
+const L = require("./logic.js");
+const close = (a, b, e = 1e-6) => assert(Math.abs(a - b) < e, `${a} vs ${b}`);
+assert.strictEqual(L.TRADES.reduce((s, t) => s + t[1], 0), 100);
+const o = { plotArea: 1200, coverage: 70, floors: 2, tier: "Standard", city: "Tier 2 city", basement: false, contingency: 8 };
+const r = L.estimate(o);
+close(r.builtUp, 1200 * 0.7 * 2);
+close(r.rate, 1950);
+close(r.baseCost, 1680 * 1950);
+close(r.total, r.baseCost * 1.08);
+close(r.trades.reduce((s, t) => s + t.cost, 0), r.baseCost, 1e-3);
+close(r.materials[0].qty, 0.4 * 1680);
+assert(L.estimate({ ...o, tier: "Premium" }).total > r.total);
+assert(L.estimate({ ...o, city: "Metro city" }).total > r.total);
+assert(L.estimate({ ...o, city: "Smaller town" }).total < r.total);
+assert(L.estimate({ ...o, basement: true }).total > r.total);
+assert(L.estimate({ ...o, floors: 3 }).months > r.months);
+console.log("all construction tests passed");

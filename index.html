@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Construction Cost Estimator</title><style>:root{--bg:#f6f7f9;--fg:#171a21;--mut:#5b6270;--acc:#1d5fd1;--card:#fff;--line:#e2e5ea;--good:#13795b;--bad:#b4322f}
+@media(prefers-color-scheme:dark){:root{--bg:#12141a;--fg:#e8eaf0;--mut:#9aa1b0;--acc:#7aa7ff;--card:#1b1e26;--line:#2d313c;--good:#4cc79d;--bad:#ff8782}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:28px 22px 10px;max-width:1040px;margin:0 auto}h1{margin:0 0 4px;font-size:1.6rem}header p{margin:0;color:var(--mut)}
+main{max-width:1040px;margin:0 auto;padding:10px 22px 60px;display:grid;grid-template-columns:320px 1fr;gap:20px}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.panel h2{margin:0 0 10px;font-size:.8rem;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+label{display:block;font-size:.85rem;color:var(--mut);margin:10px 0 3px}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.kpi b{display:block;font-size:1.25rem}.kpi span{font-size:.8rem;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:600}
+.bar{position:relative;height:16px;background:var(--line);border-radius:8px;min-width:140px}.bar i{position:absolute;top:0;height:16px;background:var(--acc);border-radius:8px;opacity:.85}.bar u{position:absolute;top:-3px;width:2px;height:22px;background:var(--fg)}
+.note{color:var(--mut);font-size:.8rem;margin-top:8px}.good{color:var(--good)}.bad{color:var(--bad)}
+footer{max-width:1040px;margin:0 auto;padding:0 22px 40px;color:var(--mut);font-size:.8rem}
+svg text{fill:var(--mut);font-size:11px}
+</style></head><body>
+<header><h1>Construction Cost Estimator</h1><p>A quick budget for a house build: total cost, split by trade, material quantities and a rough timeline.</p></header>
+<main><div><div class="panel"><h2>Plot and building</h2>
+<label>Plot area (sq ft)</label><input id="plotArea" type="number" value="1200">
+<label>Ground coverage, % of plot</label><input id="coverage" type="number" value="70">
+<label>Number of floors</label><input id="floors" type="number" value="2">
+<label>Basement or stilt parking</label><select id="basement"><option value="0">No</option><option value="1">Yes</option></select></div>
+<div class="panel"><h2>Quality and location</h2>
+<label>Finish quality</label><select id="tier"></select>
+<label>Location</label><select id="city"></select>
+<label>Contingency, %</label><input id="contingency" type="number" value="8"></div></div><div><div class="panel"><h2>Estimate</h2><div class="kpis" id="kpis"></div></div>
+<div class="panel"><h2>Cost by trade</h2><table id="trades"></table></div>
+<div class="panel"><h2>Material quantities (rule of thumb)</h2><table id="mats"></table><p class="note">Quantities are common rules of thumb for a framed residential building and vary with design. Get a structural engineer's bill of quantities before ordering.</p></div></div></main>
+<footer>Illustrative per sq ft rates and rules of thumb for early budgeting only. Real costs depend on design, site and local prices.</footer>
+<script src="logic.js"></script>
+<script>
+const $=id=>document.getElementById(id),n=id=>parseFloat($(id).value);
+Object.keys(TIERS).forEach(k=>$("tier").add(new Option(k+" (₹"+TIERS[k]+" / sq ft)",k)));$("tier").value="Standard";
+Object.keys(CITY).forEach(k=>$("city").add(new Option(k,k)));$("city").value="Tier 2 city";
+const inr=x=>"₹"+Math.round(x).toLocaleString("en-IN"),num=x=>Math.round(x).toLocaleString("en-IN");
+function run(){
+ const r=estimate({plotArea:n("plotArea"),coverage:n("coverage"),floors:Math.max(1,Math.round(n("floors"))),tier:$("tier").value,city:$("city").value,basement:$("basement").value==="1",contingency:n("contingency")});
+ $("kpis").innerHTML=[["Total estimate",inr(r.total)],["Built-up area",num(r.builtUp)+" sq ft"],["Rate used",inr(r.rate)+" / sq ft"],["All-in per sq ft",inr(r.perSqft)],["Contingency",inr(r.contingency)],["Build time",r.months+" months"]].map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
+ $("trades").innerHTML="<tr><th>Trade</th><th>Share</th><th>Cost</th></tr>"+r.trades.map(t=>`<tr><td>${t.name}</td><td>${t.share}%</td><td>${inr(t.cost)}</td></tr>`).join("");
+ $("mats").innerHTML="<tr><th>Material</th><th>Quantity</th></tr>"+r.materials.map(m=>`<tr><td>${m.name}</td><td>${num(m.qty)}</td></tr>`).join("");
+}
+document.querySelectorAll("input,select").forEach(i=>i.oninput=run);run();
+</script></body></html>
